@@ -1,8 +1,9 @@
 import logging
 from datetime import timedelta
+from urllib.parse import quote
 
 from odoo import api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 
 from .printkk_api import PrintKKError
 
@@ -32,12 +33,12 @@ class SaleOrder(models.Model):
     printkk_status = fields.Char("PrintKK status", copy=False, readonly=True, tracking=True)
     printkk_paid = fields.Boolean("Paid at PrintKK", copy=False, readonly=True, tracking=True)
     printkk_total = fields.Float(
-        "PrintKK total (USD)", copy=False, readonly=True, digits=(16, 2),
+        "PrintKK total (USD)", copy=False, readonly=True, digits=(16, 2), groups="base.group_user",
         help="What PrintKK charges for this order: products, shipping and tax (orderPriceTotal).")
     printkk_carrier = fields.Char("PrintKK carrier", copy=False, readonly=True)
     printkk_tracking_number = fields.Char("PrintKK tracking number", copy=False, readonly=True, tracking=True)
     printkk_synced_at = fields.Datetime("PrintKK last checked", copy=False, readonly=True)
-    printkk_error = fields.Text("PrintKK problem", copy=False, readonly=True)
+    printkk_error = fields.Text("PrintKK problem", copy=False, readonly=True, groups="base.group_user")
     printkk_failed_step = fields.Selection(
         [("create", "Creating the order"), ("pay", "Paying from the wallet"), ("refresh", "Reading the status")],
         "PrintKK failed step", copy=False, readonly=True,
@@ -80,6 +81,8 @@ class SaleOrder(models.Model):
 
     def action_printkk_pay(self):
         """The button: pays also while printkk_connector.pay_from_wallet is 0, and shows a failure to the person."""
+        if not self.env.user.has_group("sales_team.group_sale_salesman"):
+            raise AccessError("Only sales users can pay a PrintKK order.")
         for order in self.filtered("printkk_order_id"):
             order._printkk_pay()
         return True
@@ -197,11 +200,11 @@ class SaleOrder(models.Model):
                 "PrintKK order %s is %s and can not be paid. Unpaid orders expire; use Send to PrintKK to place it again."
                 % (self.printkk_order_id, self.printkk_status or "in an unknown state"))
         api_model._request("POST", "/api/v1/pay/wallet", {"orderId": self.printkk_order_id})
-        result = api_model._request("GET", "/api/v1/pay/%s" % self.printkk_order_id) or {}
+        result = api_model._request("GET", "/api/v1/pay/%s" % quote(str(self.printkk_order_id), safe="")) or {}
         if not result.get("success"):
             raise PrintKKError(
                 "PrintKK did not confirm the wallet payment of order %s. Check the wallet balance in the PrintKK dashboard."
-                % self.printkk_order_id)
+                % quote(str(self.printkk_order_id), safe=""))
         self.write({"printkk_paid": True, "printkk_error": False, "printkk_failed_step": False})
         self.message_post(body="Paid PrintKK order %s from the wallet (USD %.2f)." % (
             self.printkk_order_id, self.printkk_total))
@@ -252,7 +255,7 @@ class SaleOrder(models.Model):
         Raises PrintKKError when PrintKK cannot be asked."""
         self.ensure_one()
         api_model = self.env["printkk.connector.api"]
-        remote = api_model._request("GET", "/api/v1/order/%s" % self.printkk_order_id) or {}
+        remote = api_model._request("GET", "/api/v1/order/%s" % quote(str(self.printkk_order_id), safe="")) or {}
         status = remote.get("orderStatus") or False
         if packages is None:
             packages = []

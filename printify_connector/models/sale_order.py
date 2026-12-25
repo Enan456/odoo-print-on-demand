@@ -1,4 +1,5 @@
 import logging
+from urllib.parse import quote
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError
@@ -21,7 +22,7 @@ class SaleOrder(models.Model):
     printify_tracking_number = fields.Char("Printify tracking number", copy=False, readonly=True, tracking=True)
     printify_tracking_url = fields.Char("Printify tracking link", copy=False, readonly=True)
     printify_synced_at = fields.Datetime("Printify last checked", copy=False, readonly=True)
-    printify_error = fields.Text("Printify problem", copy=False, readonly=True)
+    printify_error = fields.Text("Printify problem", copy=False, readonly=True, groups="base.group_user")
     has_printify_lines = fields.Boolean(compute="_compute_has_printify_lines")
 
     @api.depends("order_line.product_id.printify_variant_id")
@@ -165,7 +166,7 @@ class SaleOrder(models.Model):
         """Copy status and tracking from Printify. Raises PrintifyError when Printify cannot be asked."""
         self.ensure_one()
         api_model = self.env["printify.connector.api"]
-        remote = api_model._request("GET", api_model._shop_path("orders/%s.json" % self.printify_order_id))
+        remote = api_model._request("GET", api_model._shop_path("orders/%s.json" % quote(str(self.printify_order_id), safe="")))
         shipments = remote.get("shipments") or []
         shipment = shipments[-1] if shipments else {}
         values = {

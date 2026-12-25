@@ -10,7 +10,7 @@
                 <field name="printkk_paid" invisible="1"/>
                 <button name="action_printkk_submit" type="object" string="Send to PrintKK"
                         invisible="not has_printkk_lines or state != 'sale' or (printkk_order_id and printkk_status not in ('canceled', 'closed'))"/>
-                <button name="action_printkk_pay" type="object" string="Pay PrintKK from wallet"
+                <button name="action_printkk_pay" type="object" string="Pay PrintKK from wallet" groups="sales_team.group_sale_salesman"
                         confirm="This spends money from the PrintKK wallet and cannot be undone. Pay this order?"
                         invisible="not printkk_order_id or printkk_paid or printkk_status != 'pendingPayment'"/>
                 <button name="action_printkk_refresh" type="object" string="Refresh PrintKK"

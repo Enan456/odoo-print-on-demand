@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_order_form_printkk" model="ir.ui.view">
+        <field name="name">sale.order.form.printkk</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <field name="has_printkk_lines" invisible="1"/>
+                <field name="printkk_paid" invisible="1"/>
+                <button name="action_printkk_submit" type="object" string="Send to PrintKK"
+                        invisible="not has_printkk_lines or state != 'sale' or (printkk_order_id and printkk_status not in ('canceled', 'closed'))"/>
+                <button name="action_printkk_pay" type="object" string="Pay PrintKK from wallet"
+                        confirm="This spends money from the PrintKK wallet and cannot be undone. Pay this order?"
+                        invisible="not printkk_order_id or printkk_paid or printkk_status != 'pendingPayment'"/>
+                <button name="action_printkk_refresh" type="object" string="Refresh PrintKK"
+                        invisible="not printkk_order_id"/>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="PrintKK" name="printkk" invisible="not has_printkk_lines and not printkk_order_id">
+                    <group>
+                        <group>
+                            <field name="printkk_order_id"/>
+                            <field name="printkk_status"/>
+                            <field name="printkk_paid"/>
+                            <field name="printkk_total"/>
+                            <field name="printkk_synced_at"/>
+                        </group>
+                        <group>
+                            <field name="printkk_carrier"/>
+                            <field name="printkk_tracking_number"/>
+                        </group>
+                    </group>
+                    <group invisible="not printkk_error">
+                        <field name="printkk_failed_step"/>
+                        <field name="printkk_error"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

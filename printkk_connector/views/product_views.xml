@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="product_normal_form_view_printkk" model="ir.ui.view">
+        <field name="name">product.product.form.printkk</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_normal_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='general_information']" position="inside">
+                <group string="PrintKK" name="printkk" groups="sales_team.group_sale_manager">
+                    <field name="printkk_specification_code"/>
+                    <field name="printkk_design_code"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="product_variant_easy_edit_view_printkk" model="ir.ui.view">
+        <field name="name">product.product.easy.form.printkk</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_variant_easy_edit_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="PrintKK" name="printkk" groups="sales_team.group_sale_manager">
+                    <field name="printkk_specification_code"/>
+                    <field name="printkk_design_code"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

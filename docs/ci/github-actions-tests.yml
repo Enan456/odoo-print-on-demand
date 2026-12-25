@@ -1,0 +1,31 @@
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  odoo:
+    runs-on: ubuntu-latest
+    container:
+      image: odoo:18
+      options: --user root
+    services:
+      db:
+        image: postgres:16
+        env:
+          POSTGRES_USER: odoo
+          POSTGRES_PASSWORD: odoo
+          POSTGRES_DB: postgres
+        options: >-
+          --health-cmd "pg_isready -U odoo" --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install both addons and run their tests
+        run: >-
+          odoo --db_host db --db_user odoo --db_password odoo -d podtest
+          --addons-path "$GITHUB_WORKSPACE"
+          -i printify_connector,printkk_connector
+          --test-tags /printify_connector,/printkk_connector
+          --stop-after-init --no-http --without-demo=all --log-level=test
